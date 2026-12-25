@@ -1,0 +1,23 @@
+services:
+  sandbox-image:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sandbox
+    image: repodoctor-sandbox:latest
+    command: ["echo", "Sandbox image built"]
+
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - WORKER_SHARED_SECRET=${WORKER_SHARED_SECRET:-dev-worker-secret}
+      - SANDBOX_MODE=${SANDBOX_MODE:-docker}
+      - SANDBOX_IMAGE=repodoctor-sandbox:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - sandbox-image

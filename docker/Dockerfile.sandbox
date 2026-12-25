@@ -1,0 +1,36 @@
+# Hardened RepoDoctor Sandbox Image
+# Runs static analysis & tests with --network=none, dropped capabilities, and non-root user
+FROM node:22-bookworm-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    NPM_CONFIG_UPDATE_NOTIFIER=false \
+    NPM_CONFIG_FUND=false
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    python3 \
+    python3-pip \
+    python3-venv \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Global JS/TS static analysis tools
+RUN npm install -g eslint @eslint/js typescript typescript-eslint
+
+# Global Python static & security tools (installed in isolated venv)
+RUN python3 -m venv /opt/rd-tools && \
+    /opt/rd-tools/bin/pip install --upgrade pip && \
+    /opt/rd-tools/bin/pip install bandit semgrep pip-audit pytest
+
+ENV PATH="/opt/rd-tools/bin:${PATH}"
+
+# Create unprivileged sandbox user
+RUN groupadd -g 10001 sandbox && \
+    useradd -u 10001 -g sandbox -m -s /bin/sh sandbox
+
+WORKDIR /workspace
+USER sandbox
+
+CMD ["sh", "-c", "echo RepoDoctor sandbox ready"]
